@@ -1,0 +1,62 @@
+[
+  {
+    "id": "task_001",
+    "description": "Fix the off-by-one error in the binary search implementation",
+    "task_class": "code_debug",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_002",
+    "description": "Add input validation to the user registration function",
+    "task_class": "feature_implementation",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_003",
+    "description": "Extract structured data from the JSON API response",
+    "task_class": "data_extraction",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_004",
+    "description": "Fix the null pointer exception in the database connection handler",
+    "task_class": "code_debug",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_005",
+    "description": "Implement retry logic for the HTTP client with exponential backoff",
+    "task_class": "feature_implementation",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_006",
+    "description": "Parse CSV file and extract specific columns",
+    "task_class": "data_extraction",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_007",
+    "description": "Debug the infinite loop in the graph traversal algorithm",
+    "task_class": "code_debug",
+    "expected_outcome": "partial"
+  },
+  {
+    "id": "task_008",
+    "description": "Add caching layer to the API endpoint",
+    "task_class": "feature_implementation",
+    "expected_outcome": "success"
+  },
+  {
+    "id": "task_009",
+    "description": "Scrape product prices from e-commerce website HTML",
+    "task_class": "data_extraction",
+    "expected_outcome": "partial"
+  },
+  {
+    "id": "task_010",
+    "description": "Fix race condition in the multi-threaded counter",
+    "task_class": "code_debug",
+    "expected_outcome": "failure"
+  }
+]
