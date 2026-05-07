@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentMemory Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        header { background: #1a1a2e; color: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #888; font-size: 14px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-value { font-size: 32px; font-weight: bold; color: #1a1a2e; }
+        .stat-label { color: #666; font-size: 14px; margin-top: 4px; }
+        .panel { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .panel-header { padding: 16px 20px; border-bottom: 1px solid #eee; font-weight: 600; }
+        .panel-content { padding: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { font-weight: 600; color: #666; font-size: 13px; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-partial { background: #fff3cd; color: #856404; }
+        .badge-failure { background: #f8d7da; color: #721c24; }
+        .chart-container { height: 300px; }
+        .loading { text-align: center; padding: 40px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 AgentMemory Dashboard</h1>
+            <p class="subtitle">Cross-run knowledge store for LLM agents</p>
+        </header>
+
+        <!-- Stats Overview -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalRuns">-</div>
+                <div class="stat-label">Total Runs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalLearnings">-</div>
+                <div class="stat-label">Total Learnings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="promotedLearnings">-</div>
+                <div class="stat-label">Promoted Learnings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="successRate">-</div>
+                <div class="stat-label">Success Rate</div>
+            </div>
+        </div>
+
+        <!-- Panel 1: Improvement Curve -->
+        <div class="panel">
+            <div class="panel-header">📈 Improvement Curve (Success Rate by Round)</div>
+            <div class="panel-content">
+                <div class="chart-container">
+                    <canvas id="improvementChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel 2: Run Timeline -->
+        <div class="panel">
+            <div class="panel-header">📋 Recent Runs</div>
+            <div class="panel-content">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Run ID</th>
+                            <th>Task Class</th>
+                            <th>Outcome</th>
+                            <th>Tokens</th>
+                            <th>Latency</th>
+                        </tr>
+                    </thead>
+                    <tbody id="runsTable">
+                        <tr><td colspan="5" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Panel 3: Knowledge Base -->
+        <div class="panel">
+            <div class="panel-header">📚 Promoted Learnings</div>
+            <div class="panel-content">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Task Class</th>
+                            <th>Reusable Skill</th>
+                            <th>Confidence</th>
+                            <th>Times Retrieved</th>
+                        </tr>
+                    </thead>
+                    <tbody id="learningsTable">
+                        <tr><td colspan="4" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin + '/api';
+
+        async function loadStats() {
+            try {
+                const response = await fetch(API_BASE + '/stats');
+                const stats = await response.json();
+                
+                document.getElementById('totalRuns').textContent = stats.total_runs;
+                document.getElementById('totalLearnings').textContent = stats.total_learnings;
+                document.getElementById('promotedLearnings').textContent = stats.promoted_learnings;
+                document.getElementById('successRate').textContent = (stats.success_rate * 100).toFixed(1) + '%';
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+
+        async function loadRuns() {
+            try {
+                const response = await fetch(API_BASE + '/runs?limit=10');
+                const runs = await response.json();
+                
+                const tbody = document.getElementById('runsTable');
+                tbody.innerHTML = runs.map(run => `
+                    <tr>
+                        <td><code>${run.id.slice(0, 8)}...</code></td>
+                        <td>${run.task_class}</td>
+                        <td><span class="badge badge-${run.outcome}">${run.outcome}</span></td>
+                        <td>${run.tokens_used.toLocaleString()}</td>
+                        <td>${(run.latency_ms / 1000).toFixed(1)}s</td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load runs:', error);
+            }
+        }
+
+        async function loadLearnings() {
+            try {
+                const response = await fetch(API_BASE + '/learnings?promoted=true&limit=10');
+                const learnings = await response.json();
+                
+                const tbody = document.getElementById('learningsTable');
+                if (learnings.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="loading">No promoted learnings yet</td></tr>';
+                } else {
+                    tbody.innerHTML = learnings.map(l => `
+                        <tr>
+                            <td>${l.task_class}</td>
+                            <td>${l.reusable_skill || '-'}</td>
+                            <td>${(l.confidence * 100).toFixed(0)}%</td>
+                            <td>${l.times_retrieved}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Failed to load learnings:', error);
+            }
+        }
+
+        function loadImprovementChart() {
+            // Mock data - in production this would come from the API
+            const ctx = document.getElementById('improvementChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Round 1', 'Round 2', 'Round 3'],
+                    datasets: [{
+                        label: 'With Memory Injection',
+                        data: [50, 62, 71],
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                    }, {
+                        label: 'Baseline (No Injection)',
+                        data: [48, 51, 49],
+                        borderColor: '#9E9E9E',
+                        backgroundColor: 'rgba(158, 158, 158, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: { display: true, text: 'Success Rate (%)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initial load
+        loadStats();
+        loadRuns();
+        loadLearnings();
+        loadImprovementChart();
+
+        // Refresh every 30 seconds
+        setInterval(() => {
+            loadStats();
+            loadRuns();
+            loadLearnings();
+        }, 30000);
+    </script>
+</body>
+</html>
